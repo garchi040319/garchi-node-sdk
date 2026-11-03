@@ -11,6 +11,7 @@
 - [Example usages](#example-usages)
   - [Data item API](#data-item-api)
     - [Create a Data Item](#create-a-data-item)
+    - [Update a published item](#update-a-published-item)
     - [Get All Items](#get-all-items)
   - [Category API](#category-api)
     - [Create a Category](#create-a-category)
@@ -85,6 +86,7 @@ Each module corresponds to a specific API group:
 - garchi.dataItem → Data Item/Items API
   - garchi.dataItem.create() corresponds to [Create data item API](https://garchi.co.uk/docs/v2#item-POSTapi-v2-item)
   - garchi.dataItem.update() corresponds to [Update data item API](https://garchi.co.uk/docs/v2#item-POSTapi-v2-update-item)
+  - garchi.dataItem.updateWithStatus() is the same API, and also returns `has_draft`
   - garchi.dataItem.delete() corresponds to [Delete data item API](https://garchi.co.uk/docs/v2#item-POSTapi-v2-delete-item)
   - garchi.dataItem.createMetaInfo() corresponds to [Create meta info for item API](https://garchi.co.uk/docs/v2#item-POSTapi-v2-item_meta)
   - garchi.dataItem.deleteMetaInfo() corresponds to [Delete meta info for item API](https://garchi.co.uk/docs/v2#item-POSTapi-v2-delete-item_meta)
@@ -155,6 +157,24 @@ const newItem = await garchi.dataItem.create({
   categories: [1, 2, 3],
 });
 ```
+
+#### Update a published item
+
+Visitors keep seeing a published item while it changes: an update to it is kept as unpublished changes unless `make_public` is true. `updateWithStatus()` tells you which happened.
+
+```typescript
+const result = await garchi.dataItem.updateWithStatus({
+  item_id: 51,
+  space_uid: 'your_space_uid',
+  name: 'Winter coat',
+});
+// result.has_draft === true: saved as unpublished changes, the published item is unchanged
+
+await garchi.dataItem.update({ item_id: 51, space_uid: 'your_space_uid', make_public: true });
+// publishes them; a 409 error ({ message }) says why they could not be published
+```
+
+Metadata changes to a published item are kept with its unpublished changes too, and an entry added there has a negative `meta_id` until it is published.
 
 #### Get All Items
 

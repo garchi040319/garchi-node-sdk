@@ -87,6 +87,23 @@ describe("DataItem API Wrapper", () => {
     expect(response).toEqual("Meta info deleted successfully");
   });
 
+  it("should say whether a published item's update was kept unpublished", async () => {
+    const mockData = { data: "Item changes saved as unpublished changes.", has_draft: true };
+    const params: UpdateDataItemParams = { item_id: 1, space_uid: SPACEUID, name: "Updated Item" };
+
+    mock.onPost("/update/item").reply(200, mockData);
+
+    expect(await client.dataItem.updateWithStatus(params)).toEqual(mockData);
+  });
+
+  it("should pass on the reason changes could not be published", async () => {
+    const params: UpdateDataItemParams = { item_id: 1, space_uid: SPACEUID, make_public: true };
+
+    mock.onPost("/update/item").reply(409, { message: "Another item now uses the slug “coat”. Nothing was published." });
+
+    await expect(client.dataItem.update(params)).rejects.toEqual({ message: "Another item now uses the slug “coat”. Nothing was published." });
+  });
+
   it("should update meta information", async () => {
     const mockData = { data: "Meta info updated successfully" };
     const params: UpdateMetaInfoParams = { meta_id: 1, item_id: 1, key: "color", value: "red" };

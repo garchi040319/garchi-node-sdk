@@ -1,6 +1,6 @@
 
 
-import { CreateDataItemParams, CreateMetaInfoParams, DeleteDataItemParams, DeleteMetaInfoParams, FilterItemsByMetaParams, FilterItemsParams, GarchiItem, GarchiItemAPIResponse, GarchiItemMeta, GetAllItemsParams, GetFeaturedItemsParams, GetItemChildrenParams, GetItemParams, GetItemsByIdsParams, GetItemsBySpaceParams, QueryItemsParams, SemanticSearchParams, UpdateDataItemParams, UpdateMetaInfoParams } from "../../types";
+import { CreateDataItemParams, CreateMetaInfoParams, DeleteDataItemParams, DeleteMetaInfoParams, FilterItemsByMetaParams, FilterItemsParams, GarchiItem, GarchiItemAPIResponse, GarchiItemMeta, GetAllItemsParams, GetFeaturedItemsParams, GetItemChildrenParams, GetItemParams, GetItemsByIdsParams, GetItemsBySpaceParams, QueryItemsParams, SemanticSearchParams, UpdateDataItemParams, UpdateDataItemResult, UpdateMetaInfoParams } from "../../types";
 import APIClient from "../APIClient";
 
 class DataItem extends APIClient {
@@ -31,13 +31,28 @@ class DataItem extends APIClient {
     }
 
 
+    /**
+     * Update a data item. For an item that is already published, the update
+     * is kept as unpublished changes unless `make_public` is true. Use
+     * {@link updateWithStatus} to know which happened.
+     *
+     * @returns A message saying what happened.
+     */
     async update(params: UpdateDataItemParams): Promise<string> {
+        return (await this.updateWithStatus(params)).data;
+    }
+
+    /**
+     * Update a data item and learn whether a published item's changes were
+     * published or kept as unpublished changes (`has_draft`).
+     *
+     * Throws the API's error body, such as `{ message }` with status 409 when
+     * `make_public` is true but the changes could not be published.
+     */
+    async updateWithStatus(params: UpdateDataItemParams): Promise<UpdateDataItemResult> {
         try {
             const response = await this.client.post(`/update/item`, params);
-            const data = response.data as {
-                data: string
-            }
-            return data.data;
+            return response.data as UpdateDataItemResult;
         } catch (error: any) {
             throw error.response?.data || new Error("Network Error");
         }

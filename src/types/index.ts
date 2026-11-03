@@ -294,10 +294,28 @@ export interface UpdateDataItemParams {
     scratched_price?: number;
     detail_description?: string;
     external_url?: string;
+    /**
+     * true publishes the item. For an item that is already published, an
+     * update is kept as unpublished changes unless this is true, which
+     * publishes them with the update.
+     */
     make_public?: boolean;
     slug?: string;
     agent_description?: string;
     parent_id?: number | null;  // Move inside another item of the same space; null takes it out on its own; omit to keep its place
+}
+
+/**
+ * The result of updating a data item.
+ */
+export interface UpdateDataItemResult {
+    data: string;  // A message saying what happened
+    /**
+     * For an item that is already published: true when the update was kept
+     * as unpublished changes (visitors still see the published item), false
+     * when it was published. Absent for an item that is not published.
+     */
+    has_draft?: boolean;
 }
 
 
@@ -317,14 +335,14 @@ export interface CreateMetaInfoParams {
 
 
 export interface DeleteMetaInfoParams {
-    meta_id: number;
+    meta_id: number;  // Negative for an entry added in a published item's unpublished changes
     item_id: number;
     space_uid: string;
 }
 
 
 export interface UpdateMetaInfoParams {
-    meta_id: number;
+    meta_id: number;  // Negative for an entry added in a published item's unpublished changes
     item_id: number;
     key?: string;
     type?: MetaType;  // Already defined as allowed values: string, array, url, object, numeric, email, date
