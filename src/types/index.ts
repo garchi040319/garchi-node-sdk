@@ -13,6 +13,7 @@ export interface PaginationMeta {
     links: Array<{
         url: string | null;
         label: string;
+        page?: number | null;
         active: boolean;
     }>;
     path: string;
@@ -521,6 +522,4 @@ export interface CompoundQueryBody {
     logic?: LogicType[];        // Logical operators to combine conditions (and/or)
 }
 
-
-
-
+export * from "./manage";

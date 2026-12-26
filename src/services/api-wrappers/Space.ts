@@ -1,4 +1,4 @@
-import { CreatePageResponse, GarchiCategory, GarchiSpace, GarchiSpaceAPIResponse, GarchiSpaceCreate, PaginatedResponse, PaginateQueryParams, SectionTemplate } from "../../types";
+import { AddLanguageParams, AddWebhookParams, BrandVoice, CalendarResponse, CreatePageResponse, GarchiCategory, GarchiSpace, GarchiSpaceAPIResponse, GarchiSpaceCreate, GetCalendarParams, PaginateQueryParams, PaginatedResponse, SectionTemplate, SpaceLanguage, SpaceWebhook, UpdateBrandVoiceParams } from "../../types";
 import APIClient from "../APIClient";
 
 class Space extends APIClient {
@@ -86,7 +86,7 @@ class Space extends APIClient {
 
     async delete(space_uid: string) : Promise<string> {
         try {
-            const response = await this.client.delete(`/delete/space/${space_uid}`);
+            const response = await this.client.post(`/delete/space/${space_uid}`);
             const data = response.data as {
                 data: string
             }
@@ -119,5 +119,48 @@ class Space extends APIClient {
         }
     }
 
+    /** The languages added to a space, besides the default one. */
+    async listLanguages(space_uid: string): Promise<SpaceLanguage[]> {
+        return (await this.send<{ data: SpaceLanguage[] }>("get", this.spaceUrl(space_uid, "languages"))).data;
+    }
+
+    /**
+     * Add a language to a space.
+     *
+     * @returns All the languages of the space.
+     */
+    async addLanguage(params: AddLanguageParams): Promise<SpaceLanguage[]> {
+        const { space_uid, ...body } = params;
+        return (await this.send<{ data: SpaceLanguage[] }>("post", this.spaceUrl(space_uid, "languages"), { body })).data;
+    }
+
+    /**
+     * Have Garchi call a URL when this kind of content changes. The webhook
+     * secret that signs the calls is shown only in the dashboard.
+     */
+    async addWebhook(params: AddWebhookParams): Promise<SpaceWebhook> {
+        const { space_uid, ...body } = params;
+        return (await this.send<{ data: SpaceWebhook }>("post", this.spaceUrl(space_uid, "webhooks"), { body })).data;
+    }
+
+    /** How the content of a space should sound. Part of Garchi Pro. */
+    async getBrandVoice(space_uid: string): Promise<BrandVoice> {
+        return (await this.send<{ data: BrandVoice }>("get", this.spaceUrl(space_uid, "brand_voice"))).data;
+    }
+
+    /** Save the brand voice of a space. Part of Garchi Pro. */
+    async updateBrandVoice(params: UpdateBrandVoiceParams): Promise<BrandVoice> {
+        const { space_uid, ...body } = params;
+        return (await this.send<{ data: BrandVoice }>("post", this.spaceUrl(space_uid, "brand_voice"), { body })).data;
+    }
+
+    /** What is scheduled, published and updated between two dates. Part of Garchi Pro. */
+    async getCalendar(params: GetCalendarParams): Promise<CalendarResponse> {
+        const { space_uid, sources, kinds, ...query } = params;
+        return this.send("get", this.spaceUrl(space_uid, "calendar"), {
+            params: { ...query, sources: sources?.join(","), kinds: kinds?.join(",") }
+        });
+    }
 }
+
 export default Space;

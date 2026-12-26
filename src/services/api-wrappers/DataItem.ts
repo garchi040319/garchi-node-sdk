@@ -1,6 +1,6 @@
 
 
-import { CreateDataItemParams, CreateMetaInfoParams, DeleteDataItemParams, DeleteMetaInfoParams, FilterItemsByMetaParams, FilterItemsParams, GarchiItem, GarchiItemAPIResponse, GarchiItemMeta, GetAllItemsParams, GetFeaturedItemsParams, GetItemChildrenParams, GetItemParams, GetItemsByIdsParams, GetItemsBySpaceParams, QueryItemsParams, SemanticSearchParams, UpdateDataItemParams, UpdateDataItemResult, UpdateMetaInfoParams } from "../../types";
+import { CreateDataItemParams, CreateManagedItemParams, CreateMetaInfoParams, DeleteDataItemParams, DeleteMetaInfoParams, FilterItemsByMetaParams, FilterItemsParams, GarchiItem, GarchiItemAPIResponse, GarchiItemMeta, GetAllItemsParams, GetFeaturedItemsParams, GetItemChildrenParams, GetItemParams, GetItemsByIdsParams, GetItemsBySpaceParams, ItemRef, ListManagedItemsParams, ListResponse, ManagedItem, ManagedItemSummary, QueryItemsParams, SemanticSearchParams, SetItemImagesParams, UpdateDataItemParams, UpdateDataItemResult, UpdateManagedItemParams, UpdateMetaInfoParams } from "../../types";
 import APIClient from "../APIClient";
 
 class DataItem extends APIClient {
@@ -233,7 +233,49 @@ class DataItem extends APIClient {
             throw error.response?.data || new Error("Network Error");
         }
     }
-}
 
+    /** Every item of a space, published or not, and whether it has unpublished changes. */
+    async listWithStatus(params: ListManagedItemsParams): Promise<ListResponse<ManagedItemSummary>> {
+        const { space_uid, ...query } = params;
+        return this.send("get", this.spaceUrl(space_uid, "items", "status"), { params: query });
+    }
+
+    /** An item as it is being edited, with its unpublished changes, published or not. */
+    async getForEditing(params: ItemRef): Promise<ManagedItem> {
+        return (await this.send<{ data: ManagedItem }>("get", this.spaceUrl(params.space_uid, "items", params.item_id, "draft"))).data;
+    }
+
+    /**
+     * Create an item that is not live until it is published with
+     * {@link publish}, or by its `scheduled_for_datetime`.
+     */
+    async createDraft(params: CreateManagedItemParams): Promise<ManagedItem> {
+        const { space_uid, ...body } = params;
+        return (await this.send<{ data: ManagedItem }>("post", this.spaceUrl(space_uid, "items"), { body })).data;
+    }
+
+    /**
+     * Change an item. Only the fields sent change, and null empties one.
+     * Changes to a live item wait until it is published.
+     */
+    async updateDraft(params: UpdateManagedItemParams): Promise<ManagedItem> {
+        const { space_uid, item_id, ...body } = params;
+        return (await this.send<{ data: ManagedItem }>("post", this.spaceUrl(space_uid, "items", item_id, "update"), { body })).data;
+    }
+
+    /** Put an item live with its unpublished changes. */
+    async publish(params: ItemRef): Promise<ManagedItem> {
+        return (await this.send<{ data: ManagedItem }>("post", this.spaceUrl(params.space_uid, "items", params.item_id, "publish"))).data;
+    }
+
+    /**
+     * Set the images of an item from image assets of its space. An image the
+     * item stops using is deleted from the media library when nothing else uses it.
+     */
+    async setImages(params: SetItemImagesParams): Promise<ManagedItem> {
+        const { space_uid, item_id, ...body } = params;
+        return (await this.send<{ data: ManagedItem }>("post", this.spaceUrl(space_uid, "items", item_id, "images"), { body })).data;
+    }
+}
 
 export default DataItem;
